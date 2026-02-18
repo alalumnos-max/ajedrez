@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>♟ Club de Ajedrez</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;600&family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+
+<!-- ████████████████████████████████████████████████████████████
+     ⚙️  CONFIGURACIÓN — EDITA SOLO ESTA SECCIÓN
+     ████████████████████████████████████████████████████████████ -->
+<script>
+  // 1. Pega aquí tu configuración de Firebase (firebaseConfig)
+  const firebaseConfig = {
+  apiKey: "AIzaSyCrNLI84aMs70QgvaZ0frNk5ki-012m0c4",
+  authDomain: "torneo-ajedrez-eso.firebaseapp.com",
+  databaseURL: "https://torneo-ajedrez-eso-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "torneo-ajedrez-eso",
+  storageBucket: "torneo-ajedrez-eso.firebasestorage.app",
+  messagingSenderId: "812782268577",
+  appId: "1:812782268577:web:45422d18a1e63f4ee080e0"
+};
+
+  // 2. Escribe aquí la contraseña de administrador que tú quieras
+  const ADMIN_PASSWORD = "profe";
+</script>
+<!-- ████████████████████████████████████████████████████████████
+     Fin de configuración
+     ████████████████████████████████████████████████████████████ -->
+
+<style>
+:root {
+  --bg: #09090b;
+  --s1: #111114;
+  --s2: #18181b;
+  --s3: #1f1f23;
+  --border: #27272a;
+  --border2: #3f3f46;
+  --gold: #e2b04a;
+  --gold2: #f5d07a;
+  --gold-bg: rgba(226,176,74,0.08);
+  --silver: #71717a;
+  --white: #fafafa;
+  --white2: #d4d4d8;
+  --green: #22c55e;
+  --red: #ef4444;
+  --purple: #a78bfa;
+  --blue: #60a5fa;
+  --orange: #fb923c;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--white);font-family:'Lato',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+/* ── LOADING SCREEN ── */
+#loading-screen{
+  position:fixed;inset:0;background:var(--bg);z-index:9999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  transition:opacity .4s;
+}
+#loading-screen.hide{opacity:0;pointer-events:none;}
+.loading-chess{font-size:3rem;animation:pulse 1.2s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:.3;transform:scale(0.9);}50%{opacity:1;transform:scale(1.1);}}
+#loading-screen p{color:var(--silver);font-size:.85rem;letter-spacing:2px;text-transform:uppercase;}
+
+/* ── CONFIG ERROR ── */
+#config-error{
+  display:none;
+  position:fixed;inset:0;background:var(--bg);z-index:9998;
+  align-items:center;justify-content:center;padding:24px;
+}
+#config-error.show{display:flex;}
+.config-box{
+  background:var(--s2);border:1px solid var(--red);border-radius:12px;
+  padding:32px;max-width:560px;width:100%;
+}
+.config-box h2{color:var(--red);font-family:'Playfair Display',serif;font-size:1.4rem;margin-bottom:12px;}
+.config-box p{color:var(--white2);line-height:1.7;font-size:.9rem;margin-bottom:8px;}
+.config-box code{background:var(--s3);padding:2px 8px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:.82rem;color:var(--gold);}
+
+/* ── LAYOUT ── */
+.app{display:flex;flex-direction:column;min-height:100vh;}
+
+/* ── HEADER ── */
+.header{
+  padding:16px 24px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--s1);position:sticky;top:0;z-index:100;gap:12px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-icon{font-size:1.6rem;line-height:1;}
+.brand h1{font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--gold);font-weight:700;}
+.brand p{font-size:.68rem;color:var(--silver);letter-spacing:2px;text-transform:uppercase;margin-top:1px;}
+.header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+
+/* ── MODE BADGE ── */
+.mode-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 12px;border-radius:20px;font-size:.75rem;font-weight:700;letter-spacing:.5px;
+  cursor:pointer;border:none;
+}
+.mode-student{background:var(--s3);color:var(--silver);}
+.mode-admin{background:var(--gold-bg);color:var(--gold);border:1px solid rgba(226,176,74,.3);}
+.mode-badge .dot{width:6px;height:6px;border-radius:50%;}
+.dot-student{background:var(--silver);}
+.dot-admin{background:var(--gold);animation:glow 2s ease-in-out infinite;}
+@keyframes glow{0%,100%{box-shadow:0 0 4px var(--gold);}50%{box-shadow:0 0 10px var(--gold);}}
+
+/* ── TOURNAMENT SELECTOR ── */
+.t-selector{
+  display:flex;align-items:center;gap:8px;
+  background:var(--s2);border:1px solid var(--border2);border-radius:6px;
+  padding:6px 12px;cursor:pointer;transition:border-color .2s;
+}
+.t-selector:hover{border-color:var(--gold);}
+.t-sel-label{font-size:.68rem;color:var(--silver);text-transform:uppercase;letter-spacing:1px;}
+.t-sel-name{font-size:.88rem;color:var(--white);font-weight:700;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* ── NAV ── */
+.main-nav{
+  display:flex;gap:0;padding:0 24px;
+  background:var(--s1);border-bottom:1px solid var(--border);
+  overflow-x:auto;scrollbar-width:none;
+}
+.main-nav::-webkit-scrollbar{display:none;}
+.nav-btn{
+  background:transparent;border:none;border-bottom:2px solid transparent;
+  color:var(--silver);padding:11px 14px;
+  font-family:'Lato',sans-serif;font-size:.75rem;letter-spacing:1.5px;
+  text-transform:uppercase;cursor:pointer;white-space:nowrap;
+  transition:all .2s;font-weight:700;
+}
+.nav-btn:hover{color:var(--white2);}
+.nav-btn.active{color:var(--gold);border-bottom-color:var(--gold);}
+.nav-btn.admin-only{display:none;}
+.nav-btn.admin-only.visible{display:inline-block;}
+
+/* ── CONTENT ── */
+.content{flex:1;padding:24px;max-width:1160px;margin:0 auto;width:100%;}
+.section{display:none;animation:fadeIn .25s ease;}
+.section.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── PAGE TITLE ── */
+.page-title{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:20px;gap:12px;flex-wrap:wrap;}
+.page-title h2{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:900;color:var(--white);}
+.page-title p{color:var(--silver);font-size:.82rem;margin-top:3px;}
+
+/* ── BUTTONS ── */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:7px 14px;border-radius:6px;
+  font-family:'Lato',sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.5px;
+  cursor:pointer;border:1px solid transparent;transition:all .18s;white-space:nowrap;
+}
+.btn-gold{background:var(--gold);color:#09090b;border-color:var(--gold);}
+.btn-gold:hover{background:var(--gold2);}
+.btn-ghost{background:transparent;color:var(--silver);border-color:var(--border2);}
+.btn-ghost:hover{border-color:var(--white2);color:var(--white);}
+.btn-danger{background:transparent;color:var(--red);border-color:#7f1d1d;}
+.btn-danger:hover{background:#7f1d1d;color:white;}
+.btn-sm{padding:4px 10px;font-size:.72rem;}
+
+/* ── CARD ── */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.card-header{padding:12px 18px;border-bottom:1px solid var(--border);background:var(--s2);display:flex;align-items:center;justify-content:space-between;}
+.card-header h3{font-family:'Playfair Display',serif;color:var(--gold);font-size:.95rem;}
+.card-body{padding:18px;}
+
+/* ── MODAL ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);
+  z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{
+  background:var(--s2);border:1px solid var(--border2);border-radius:10px;
+  width:100%;max-width:500px;max-height:90vh;overflow-y:auto;
+  transform:translateY(16px);transition:transform .2s;
+}
+.modal-overlay.open .modal{transform:translateY(0);}
+.modal-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.modal-header h3{font-family:'Playfair Display',serif;color:var(--gold);font-size:1.1rem;}
+.modal-close{background:transparent;border:none;color:var(--silver);font-size:1.2rem;cursor:pointer;padding:3px;border-radius:4px;line-height:1;}
+.modal-close:hover{color:var(--white);}
+.modal-body{padding:22px;}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;}
+
+/* ── FORM ── */
+.fg{margin-bottom:14px;}
+.fg label{display:block;font-size:.68rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--silver);margin-bottom:5px;font-weight:700;}
+.fg input,.fg select,.fg textarea{
+  width:100%;background:var(--s3);border:1px solid var(--border2);color:var(--white);
+  padding:9px 13px;font-family:'Lato',sans-serif;font-size:.88rem;border-radius:6px;
+  outline:none;transition:border-color .2s;
+}
+.fg input:focus,.fg select:focus{border-color:var(--gold);}
+.fg select option{background:var(--s3);}
+
+/* ── LOGIN ── */
+#login-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);
+  z-index:500;display:none;align-items:center;justify-content:center;padding:20px;
+}
+#login-overlay.show{display:flex;}
+.login-box{
+  background:var(--s2);border:1px solid var(--border2);border-radius:12px;
+  padding:36px;width:100%;max-width:360px;text-align:center;
+}
+.login-box .chess-icon{font-size:2.5rem;margin-bottom:16px;}
+.login-box h2{font-family:'Playfair Display',serif;color:var(--gold);font-size:1.4rem;margin-bottom:6px;}
+.login-box p{color:var(--silver);font-size:.82rem;margin-bottom:24px;}
+.login-box input{
+  width:100%;background:var(--s3);border:1px solid var(--border2);color:var(--white);
+  padding:11px 14px;font-family:'JetBrains Mono',monospace;font-size:1rem;border-radius:6px;
+  outline:none;transition:border-color .2s;text-align:center;letter-spacing:3px;margin-bottom:12px;
+}
+.login-box input:focus{border-color:var(--gold);}
+.login-error{color:var(--red);font-size:.78rem;margin-bottom:10px;min-height:18px;}
+
+/* ── RANKING TABLE ── */
+.rank-table{width:100%;border-collapse:collapse;}
+.rank-table th{
+  text-align:left;padding:9px 14px;font-size:.65rem;letter-spacing:2px;
+  text-transform:uppercase;color:var(--silver);border-bottom:1px solid var(--border2);font-weight:700;
+}
+.rank-table td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.rank-table tr:last-child td{border-bottom:none;}
+.rank-table tbody tr{transition:background .15s;}
+.rank-table tbody tr:hover td{background:var(--s2);}
+.rpos{font-family:'JetBrains Mono',monospace;font-size:.88rem;color:var(--silver);width:36px;}
+.rpos.p1{color:var(--gold);font-weight:700;}
+.rpos.p2{color:#c0c0c0;font-weight:700;}
+.rpos.p3{color:#cd7f32;font-weight:700;}
+.player-cell{display:flex;align-items:center;gap:9px;}
+.avatar{
+  width:30px;height:30px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.7rem;font-weight:900;
+}
+.pname{font-family:'Playfair Display',serif;font-size:.92rem;}
+.elo-val{font-family:'JetBrains Mono',monospace;font-size:1.05rem;font-weight:600;color:var(--gold2);}
+.stat-num{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--silver);}
+.stat-w{color:var(--green)!important;font-weight:700;}
+.stat-d{color:var(--purple)!important;}
+.stat-l{color:var(--red)!important;}
+.pts-val{font-family:'JetBrains Mono',monospace;font-size:.88rem;color:var(--gold);font-weight:600;}
+
+/* ── BADGE ── */
+.badge{
+  display:inline-flex;align-items:center;gap:3px;
+  padding:2px 8px;border-radius:20px;font-size:.65rem;font-weight:700;letter-spacing:.5px;white-space:nowrap;
+}
+
+/* ── ROUNDS ── */
+.rounds-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
+.round-card{background:var(--s1);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.round-head{padding:9px 14px;background:var(--s2);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.round-head .rn{font-family:'Playfair Display',serif;color:var(--gold);font-size:.9rem;}
+.round-head .rs{font-size:.65rem;color:var(--silver);letter-spacing:1px;text-transform:uppercase;}
+.match-row{
+  padding:8px 12px;
+  display:grid;grid-template-columns:1fr auto 1fr;
+  align-items:center;gap:6px;
+  border-bottom:1px solid #101013;font-size:.8rem;
+}
+.match-row:last-child{border-bottom:none;}
+.match-name{font-family:'Playfair Display',serif;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.match-name.right{text-align:right;}
+.result-btns{display:flex;gap:3px;justify-content:center;}
+.rb{
+  background:var(--s3);border:1px solid var(--border2);color:var(--silver);
+  width:24px;height:24px;border-radius:4px;cursor:pointer;
+  font-size:.68rem;font-family:'JetBrains Mono',monospace;font-weight:600;
+  transition:all .12s;display:flex;align-items:center;justify-content:center;
+}
+.rb:hover{border-color:var(--gold);color:var(--gold);}
+.rb.rw{background:#14532d;border-color:var(--green);color:var(--green);}
+.rb.rd{background:#2e1065;border-color:var(--purple);color:var(--purple);}
+.rb.rl{background:#450a0a;border-color:var(--red);color:var(--red);}
+.rb:disabled{cursor:default;opacity:.5;}
+.bye-row{padding:8px 12px;font-size:.75rem;color:var(--silver);font-style:italic;}
+.result-static{font-family:'JetBrains Mono',monospace;font-size:.78rem;padding:2px 8px;border-radius:4px;text-align:center;}
+.rs-w{background:#14532d;color:var(--green);}
+.rs-d{background:#2e1065;color:var(--purple);}
+.rs-l{background:#450a0a;color:var(--red);}
+.rs-pending{color:var(--border2);}
+
+/* ── CLUB MEMBERS ── */
+.members-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;}
+.member-card{
+  background:var(--s1);border:1px solid var(--border);border-radius:8px;
+  padding:14px;display:flex;flex-direction:column;gap:8px;transition:border-color .2s;
+}
+.member-card:hover{border-color:var(--border2);}
+.mem-top{display:flex;align-items:center;gap:9px;}
+.mem-name{font-family:'Playfair Display',serif;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mem-elo{font-family:'JetBrains Mono',monospace;font-size:.78rem;color:var(--gold2);margin-top:1px;}
+
+/* ── TOURNAMENT LIST ── */
+.t-list{display:grid;gap:8px;}
+.t-item{
+  background:var(--s1);border:1px solid var(--border);border-radius:8px;
+  padding:14px 18px;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;flex-wrap:wrap;cursor:pointer;transition:border-color .2s;
+}
+.t-item:hover{border-color:var(--border2);}
+.t-item.current{border-color:var(--gold);}
+.t-name-big{font-family:'Playfair Display',serif;font-size:1rem;color:var(--white);font-weight:700;}
+.t-meta{font-size:.72rem;color:var(--silver);margin-top:2px;}
+.status-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.dot-on{background:var(--green);}
+.dot-off{background:var(--silver);}
+
+/* ── GAME LOG ── */
+.glog-item{
+  display:flex;align-items:center;gap:10px;padding:9px 0;
+  border-bottom:1px solid var(--border);font-size:.78rem;flex-wrap:wrap;
+}
+.glog-item:last-child{border-bottom:none;}
+.glog-players{font-family:'Playfair Display',serif;font-size:.88rem;color:var(--white);flex:1;min-width:120px;}
+.type-pill{padding:2px 7px;border-radius:3px;font-size:.62rem;text-transform:uppercase;letter-spacing:1px;font-weight:700;}
+.tp-liga{background:var(--gold-bg);color:var(--gold);}
+.tp-libre{background:var(--s3);color:var(--silver);}
+.delta{font-family:'JetBrains Mono',monospace;font-size:.72rem;}
+.du{color:var(--green);}
+.dd{color:var(--red);}
+.dn{color:var(--silver);}
+
+/* ── FORMULA ── */
+.formula-block{
+  background:var(--bg);border:1px solid var(--border2);border-radius:6px;
+  padding:14px 18px;font-family:'JetBrains Mono',monospace;font-size:.8rem;
+  color:var(--gold2);line-height:2.1;margin:12px 0;
+}
+.tiers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:12px;}
+.tier-item{padding:11px 13px;background:var(--s2);border:1px solid var(--border);border-radius:6px;}
+.tier-item .tn{font-family:'Playfair Display',serif;font-size:.9rem;margin-bottom:2px;}
+.tier-item .tr{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--silver);}
+
+/* ── EMPTY ── */
+.empty{text-align:center;padding:50px 20px;color:var(--silver);}
+.empty .eicon{font-size:2.5rem;opacity:.3;margin-bottom:10px;}
+.empty p{font-size:.85rem;line-height:1.7;}
+
+/* ── SYNC INDICATOR ── */
+.sync-dot{
+  width:6px;height:6px;border-radius:50%;background:var(--green);
+  display:inline-block;margin-right:4px;
+  animation:sync-pulse 2s ease-in-out infinite;
+}
+.sync-dot.error{background:var(--red);animation:none;}
+@keyframes sync-pulse{0%,100%{opacity:.4;}50%{opacity:1;}}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:20px;right:20px;
+  background:var(--s2);border:1px solid var(--border2);color:var(--white);
+  padding:9px 16px;border-radius:6px;font-size:.8rem;font-weight:700;
+  opacity:0;transform:translateY(6px);transition:all .25s;pointer-events:none;
+  z-index:9999;border-left:3px solid var(--gold);max-width:280px;
+}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.err{border-left-color:var(--red);}
+.toast.ok{border-left-color:var(--green);}
+
+/* ── DIVIDER ── */
+.divider{height:1px;background:var(--border);margin:16px 0;}
+
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+@media(max-width:600px){
+  .content{padding:14px;}
+  .header{padding:12px 14px;}
+  .main-nav{padding:0 14px;}
+  .rounds-grid{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-screen">
+  <div class="loading-chess">♟</div>
+  <p>Conectando...</p>
+</div>
+
+<!-- CONFIG ERROR -->
+<div id="config-error">
+  <div class="config-box">
+    <h2>⚠️ Configuración pendiente</h2>
+    <p>Para usar esta aplicación necesitas configurar Firebase. Edita el archivo HTML y rellena las variables en la sección <code>FIREBASE_CONFIG</code> y <code>ADMIN_PASSWORD</code>.</p>
+    <p>Sigue las instrucciones del archivo <strong>GUIA_INSTALACION.html</strong> que viene junto a este archivo.</p>
+  </div>
+</div>
+
+<!-- APP (se muestra cuando Firebase está listo) -->
+<div class="app" id="app" style="display:none;">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="brand">
+      <span class="brand-icon">♟</span>
+      <div>
+        <h1>Club de Ajedrez</h1>
+        <p><span class="sync-dot" id="sync-dot"></span>En directo</p>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="t-selector admin-only" id="t-selector" onclick="openModal('modal-tournaments')">
+        <div>
+          <div class="t-sel-label">Torneo activo</div>
+          <div class="t-sel-name" id="header-t-name">— Sin torneo —</div>
+        </div>
+        <span style="color:var(--silver);font-size:.7rem;">▼</span>
+      </div>
+      <button class="mode-badge mode-student" id="mode-badge" onclick="toggleAdmin()">
+        <span class="dot dot-student" id="mode-dot"></span>
+        <span id="mode-label">Modo alumno</span>
+      </button>
+      <button class="btn btn-gold admin-only" onclick="openModal('modal-new-tournament')">+ Torneo</button>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <div class="main-nav">
+    <button class="nav-btn active" onclick="showSection('s-ranking')">Clasificación</button>
+    <button class="nav-btn" onclick="showSection('s-liga')">Liga</button>
+    <button class="nav-btn" onclick="showSection('s-historial')">Historial</button>
+    <button class="nav-btn admin-only" onclick="showSection('s-libres')">Partidas libres</button>
+    <button class="nav-btn admin-only" onclick="showSection('s-club')">Club</button>
+    <button class="nav-btn" onclick="showSection('s-info')">Sistema ELO</button>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- RANKING -->
+    <div id="s-ranking" class="section active">
+      <div class="page-title">
+        <div><h2>Clasificación</h2><p id="rank-sub">ELO global · Todos los jugadores del club</p></div>
+        <select id="rank-filter" onchange="renderRanking()" style="background:var(--s2);border:1px solid var(--border2);color:var(--white);padding:6px 12px;border-radius:6px;font-family:'Lato',sans-serif;font-size:.78rem;">
+          <option value="club">Todo el club</option>
+          <option value="tournament">Este torneo</option>
+        </select>
+      </div>
+      <div class="card"><div class="card-body" style="padding:0;" id="ranking-wrap"></div></div>
+    </div>
+
+    <!-- LIGA -->
+    <div id="s-liga" class="section">
+      <div class="page-title">
+        <div><h2 id="liga-title">Liga</h2><p id="liga-sub">Selecciona un torneo para ver los emparejamientos</p></div>
+        <div id="liga-btns" style="display:flex;gap:8px;"></div>
+      </div>
+      <div id="liga-content"></div>
+    </div>
+
+    <!-- HISTORIAL -->
+    <div id="s-historial" class="section">
+      <div class="page-title"><div><h2>Historial</h2><p>Todas las partidas registradas</p></div></div>
+      <div class="card"><div class="card-body" style="padding:0 18px;" id="historial-content"></div></div>
+    </div>
+
+    <!-- LIBRES (admin) -->
+    <div id="s-libres" class="section">
+      <div class="page-title"><div><h2>Partidas Libres</h2><p>Registra partidas fuera del torneo · K=20</p></div></div>
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px;" id="libres-layout">
+        <div class="card">
+          <div class="card-header"><h3>Nueva partida</h3></div>
+          <div class="card-body">
+            <div class="fg"><label>Blancas</label><select id="fw"></select></div>
+            <div class="fg"><label>Negras</label><select id="fb"></select></div>
+            <div class="fg"><label>Resultado</label>
+              <select id="fr">
+                <option value="1-0">1–0 · Ganan Blancas</option>
+                <option value="0.5-0.5">½–½ · Tablas</option>
+                <option value="0-1">0–1 · Ganan Negras</option>
+              </select>
+            </div>
+            <button class="btn btn-gold" style="width:100%;justify-content:center;" onclick="addFreeGame()">Registrar</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Últimas partidas libres</h3></div>
+          <div class="card-body" style="padding:0 18px;" id="free-log"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLUB (admin) -->
+    <div id="s-club" class="section">
+      <div class="page-title">
+        <div><h2>Club de Jugadores</h2><p>Miembros registrados</p></div>
+        <button class="btn btn-gold" onclick="openModal('modal-add-member')">+ Añadir jugador</button>
+      </div>
+      <div id="club-content"></div>
+    </div>
+
+    <!-- INFO -->
+    <div id="s-info" class="section">
+      <div class="page-title"><div><h2>Sistema ELO Escolar</h2></div></div>
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-header"><h3>Fórmula</h3></div>
+        <div class="card-body">
+          <p style="color:var(--white2);line-height:1.8;font-size:.88rem;margin-bottom:10px;">
+            Todos empiezan con <strong style="color:var(--gold)">1000 puntos</strong>. Cada partida ajusta el ELO según la diferencia de nivel entre jugadores.
+          </p>
+          <div class="formula-block">
+            ELO_nuevo = ELO_actual + K × (Resultado − P_esperada)<br>
+            P_esperada = 1 / ( 1 + 10 ^ ((ELO_rival − ELO_propio) / 400) )<br><br>
+            Victoria = 1 · Tablas = 0.5 · Derrota = 0<br>
+            K (liga) = 32 · K (libre) = 20 · ELO mínimo = 600
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>Rangos</h3></div>
+        <div class="card-body"><div class="tiers-grid" id="tiers-display"></div></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /app -->
+
+<!-- LOGIN -->
+<div id="login-overlay">
+  <div class="login-box">
+    <div class="chess-icon">♟</div>
+    <h2>Modo Administrador</h2>
+    <p>Introduce la contraseña para gestionar el torneo</p>
+    <input type="password" id="login-input" placeholder="••••••••" onkeydown="if(event.key==='Enter')tryLogin()">
+    <div class="login-error" id="login-error"></div>
+    <button class="btn btn-gold" style="width:100%;justify-content:center;" onclick="tryLogin()">Entrar</button>
+    <button class="btn btn-ghost" style="width:100%;justify-content:center;margin-top:8px;" onclick="closeLogin()">Cancelar</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MODALS
+═══════════════════════════════════════ -->
+
+<!-- Torneos -->
+<div class="modal-overlay" id="modal-tournaments">
+  <div class="modal">
+    <div class="modal-header"><h3>Torneos</h3><button class="modal-close" onclick="closeModal('modal-tournaments')">✕</button></div>
+    <div class="modal-body"><div id="t-list-container"></div></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-tournaments')">Cerrar</button>
+      <button class="btn btn-gold" onclick="closeModal('modal-tournaments');openModal('modal-new-tournament')">+ Nuevo torneo</button>
+    </div>
+  </div>
+</div>
+
+<!-- Nuevo torneo -->
+<div class="modal-overlay" id="modal-new-tournament">
+  <div class="modal">
+    <div class="modal-header"><h3>Nuevo Torneo</h3><button class="modal-close" onclick="closeModal('modal-new-tournament')">✕</button></div>
+    <div class="modal-body">
+      <div class="fg"><label>Nombre del torneo</label><input type="text" id="nt-name" placeholder="ej: Torneo de Primavera 2025"></div>
+      <div class="fg">
+        <label>Jugadores participantes</label>
+        <div id="nt-players" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;max-height:240px;overflow-y:auto;background:var(--s3);border:1px solid var(--border2);border-radius:6px;padding:10px;"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-new-tournament')">Cancelar</button>
+      <button class="btn btn-gold" onclick="createTournament()">Crear torneo</button>
+    </div>
+  </div>
+</div>
+
+<!-- Añadir miembro -->
+<div class="modal-overlay" id="modal-add-member">
+  <div class="modal">
+    <div class="modal-header"><h3>Añadir jugador al club</h3><button class="modal-close" onclick="closeModal('modal-add-member')">✕</button></div>
+    <div class="modal-body">
+      <div class="fg"><label>Nombre completo</label><input type="text" id="nm-name" placeholder="ej: Ana García" onkeydown="if(event.key==='Enter')addMember()"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-member')">Cancelar</button>
+      <button class="btn btn-gold" onclick="addMember()">Añadir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Añadir a torneo -->
+<div class="modal-overlay" id="modal-add-to-t">
+  <div class="modal">
+    <div class="modal-header"><h3>Añadir jugador al torneo</h3><button class="modal-close" onclick="closeModal('modal-add-to-t')">✕</button></div>
+    <div class="modal-body">
+      <p style="color:var(--silver);font-size:.82rem;margin-bottom:14px;">⚠️ Se regenerarán los emparejamientos conservando los resultados ya introducidos.</p>
+      <div class="fg"><label>Jugador</label><select id="att-player"></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-to-t')">Cancelar</button>
+      <button class="btn btn-gold" onclick="addPlayerToTournament()">Añadir</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmar borrar torneo -->
+<div class="modal-overlay" id="modal-del-t">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header"><h3 style="color:var(--red)">Borrar torneo</h3><button class="modal-close" onclick="closeModal('modal-del-t')">✕</button></div>
+    <div class="modal-body">
+      <p style="color:var(--white2);line-height:1.7;font-size:.88rem;">¿Borrar <strong id="del-t-name" style="color:var(--red)"></strong>? Se perderán todos los resultados. <strong>No se puede deshacer.</strong></p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-del-t')">Cancelar</button>
+      <button class="btn btn-danger" onclick="confirmDeleteTournament()">Sí, borrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmar eliminar miembro -->
+<div class="modal-overlay" id="modal-del-m">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header"><h3 style="color:var(--red)">Eliminar jugador</h3><button class="modal-close" onclick="closeModal('modal-del-m')">✕</button></div>
+    <div class="modal-body">
+      <p style="color:var(--white2);line-height:1.7;font-size:.88rem;">¿Eliminar a <strong id="del-m-name" style="color:var(--red)"></strong> del club?</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('modal-del-m')">Cancelar</button>
+      <button class="btn btn-danger" onclick="confirmRemoveMember()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══════════════════════════════════════
+     FIREBASE SDK (módulos ES)
+═══════════════════════════════════════ -->
+<script type="module">
+import { initializeApp }           from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getDatabase, ref, set, get, onValue, update, remove }
+                                    from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+
+// ══════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════
+const K_LIGA  = 32;
+const K_FREE  = 20;
+const ELO_MIN = 600;
+const ELO_START = 1000;
+const AVATAR_COLORS = [
+  '#e2b04a','#a78bfa','#22c55e','#60a5fa','#fb923c',
+  '#ef4444','#34d399','#c084fc','#f472b6','#38bdf8','#a3e635','#fbbf24'
+];
+const TIERS = [
+  {name:"♚ Rey del Tablero", min:1200, color:"#e2b04a"},
+  {name:"♛ Gran Maestro",    min:1150, color:"#c084fc"},
+  {name:"♝ Maestro",         min:1100, color:"#34d399"},
+  {name:"♞ Candidato",       min:1050, color:"#60a5fa"},
+  {name:"♜ Experto",         min:1000, color:"#f87171"},
+  {name:"♟ Avanzado",        min:950,  color:"#fb923c"},
+  {name:"◦ Jugador",         min:0,    color:"#71717a"},
+];
+
+// ══════════════════════════════════════════
+// STATE (in-memory mirror of Firebase)
+// ══════════════════════════════════════════
+let DB = { members:{}, tournaments:{}, activeTournamentId:null, freeGames:{}, gameLog:[] };
+let isAdmin = false;
+let _delTId = null;
+let _delMId = null;
+let fbDb = null;
+let dbRef = null;
+
+// ══════════════════════════════════════════
+// INIT FIREBASE
+// ══════════════════════════════════════════
+function isConfigured() {
+  return FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('PEGA');
+}
+
+function initFirebase() {
+  if (!isConfigured()) {
+    document.getElementById('loading-screen').classList.add('hide');
+    document.getElementById('config-error').classList.add('show');
+    return;
+  }
+  try {
+    const app = initializeApp(FIREBASE_CONFIG);
+    fbDb = getDatabase(app);
+    dbRef = ref(fbDb, 'chess_club');
+    // Listen for real-time updates
+    onValue(dbRef, snapshot => {
+      const data = snapshot.val();
+      if (data) {
+        DB = { members:{}, tournaments:{}, activeTournamentId:null, freeGames:{}, gameLog:[], ...data };
+      }
+      recalcAllElo();
+      bootApp();
+      renderCurrentSection();
+      document.getElementById('sync-dot').classList.remove('error');
+    }, err => {
+      console.error('Firebase error:', err);
+      document.getElementById('sync-dot').classList.add('error');
+      showToast('Error de conexión', true);
+    });
+  } catch(e) {
+    console.error('Firebase init error:', e);
+    document.getElementById('loading-screen').classList.add('hide');
+    document.getElementById('config-error').classList.add('show');
+  }
+}
+
+function bootApp() {
+  document.getElementById('loading-screen').classList.add('hide');
+  document.getElementById('app').style.display = '';
+  updateHeaderTournament();
+  renderFreeSelects();
+  renderTiers();
+}
+
+function saveDB() {
+  if (!fbDb) return;
+  update(ref(fbDb, 'chess_club'), {
+    members: DB.members || {},
+    tournaments: DB.tournaments || {},
+    activeTournamentId: DB.activeTournamentId || null,
+    freeGames: DB.freeGames || {},
+    gameLog: DB.gameLog || []
+  }).catch(err => {
+    showToast('Error al guardar en Firebase', true);
+    console.error(err);
+  });
+}
+
+// ══════════════════════════════════════════
+// ELO ENGINE
+// ══════════════════════════════════════════
+function eloExpected(a, b) { return 1 / (1 + Math.pow(10, (b-a)/400)); }
+
+function recalcAllElo() {
+  const eloMap = {};
+  Object.keys(DB.members||{}).forEach(id => { eloMap[id] = ELO_START; });
+
+  function applyGame(wId, bId, result, K) {
+    const eW = eloMap[wId]??ELO_START;
+    const eB = eloMap[bId]??ELO_START;
+    let sW, sB;
+    if (result==='1-0')         { sW=1; sB=0; }
+    else if (result==='0-1')    { sW=0; sB=1; }
+    else                        { sW=.5; sB=.5; }
+    eloMap[wId] = Math.max(ELO_MIN, eW + Math.round(K*(sW-eloExpected(eW,eB))));
+    eloMap[bId] = Math.max(ELO_MIN, eB + Math.round(K*(sB-eloExpected(eB,eW))));
+  }
+
+  // Replay all tournaments in order
+  const tSorted = Object.values(DB.tournaments||{}).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  tSorted.forEach(t => {
+    (t.rounds||[]).forEach(round => {
+      (round||[]).forEach(m => {
+        if (m.result && m.blackId !== 'BYE' && eloMap[m.whiteId]!==undefined && eloMap[m.blackId]!==undefined) {
+          applyGame(m.whiteId, m.blackId, m.result, K_LIGA);
+        }
+      });
+    });
+    Object.values(t.freeGames||{}).forEach(g => {
+      if (eloMap[g.whiteId]!==undefined && eloMap[g.blackId]!==undefined)
+        applyGame(g.whiteId, g.blackId, g.result, K_FREE);
+    });
+  });
+  Object.values(DB.freeGames||{}).forEach(g => {
+    if (eloMap[g.whiteId]!==undefined && eloMap[g.blackId]!==undefined)
+      applyGame(g.whiteId, g.blackId, g.result, K_FREE);
+  });
+
+  Object.keys(DB.members||{}).forEach(id => {
+    if (DB.members[id]) DB.members[id].elo = eloMap[id]??ELO_START;
+  });
+}
+
+function calcEloDeltas(wId, bId, result, K) {
+  const eW = (DB.members[wId]?.elo)??ELO_START;
+  const eB = (DB.members[bId]?.elo)??ELO_START;
+  let sW, sB;
+  if (result==='1-0')       {sW=1;sB=0;}
+  else if (result==='0-1')  {sW=0;sB=1;}
+  else                      {sW=.5;sB=.5;}
+  const dW = Math.round(K*(sW-eloExpected(eW,eB)));
+  const dB = Math.round(K*(sB-eloExpected(eB,eW)));
+  return {dW, dB};
+}
+
+// ══════════════════════════════════════════
+// ROUND-ROBIN
+// ══════════════════════════════════════════
+function generateRoundRobin(playerIds) {
+  const list = [...playerIds];
+  if (list.length % 2 !== 0) list.push('BYE');
+  const n = list.length;
+  const rounds = [];
+  for (let r = 0; r < n-1; r++) {
+    const matches = [];
+    for (let i = 0; i < n/2; i++) {
+      const a = list[i], b = list[n-1-i];
+      if (a!=='BYE' && b!=='BYE') {
+        matches.push({whiteId: r%2===0?a:b, blackId: r%2===0?b:a, result:null});
+      } else {
+        matches.push({whiteId: a==='BYE'?b:a, blackId:'BYE', result:null});
+      }
+    }
+    rounds.push(matches);
+    const rot = list.slice(1); rot.unshift(rot.pop()); list.splice(1, rot.length, ...rot);
+  }
+  return rounds;
+}
+
+// ══════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════
+function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function getMember(id) { return DB.members?.[id]; }
+function mName(id) { return DB.members?.[id]?.name ?? '?'; }
+function getActiveTournament() { return DB.activeTournamentId ? DB.tournaments?.[DB.activeTournamentId] : null; }
+function getTier(elo) { for (const t of TIERS) if (elo>=t.min) return t; return TIERS[TIERS.length-1]; }
+function avatarBg(m) { return AVATAR_COLORS[(m.colorIdx||0) % AVATAR_COLORS.length]; }
+function initials(name) { return (name||'').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2); }
+function today() { return new Date().toLocaleDateString('es-ES'); }
+function deltaHtml(d) {
+  if (d>0) return `<span class="delta du">+${d}</span>`;
+  if (d<0) return `<span class="delta dd">${d}</span>`;
+  return `<span class="delta dn">±0</span>`;
+}
+function badgeHtml(tier) {
+  return `<span class="badge" style="background:${tier.color}15;color:${tier.color};border:1px solid ${tier.color}35;">${tier.name}</span>`;
+}
+function tournamentStats(t) {
+  const stats = {};
+  (t.players||[]).forEach(id => { stats[id]={w:0,d:0,l:0,pts:0}; });
+  (t.rounds||[]).forEach(round => {
+    (round||[]).forEach(m => {
+      if (!m.result || m.blackId==='BYE') return;
+      if (!stats[m.whiteId]) stats[m.whiteId]={w:0,d:0,l:0,pts:0};
+      if (!stats[m.blackId]) stats[m.blackId]={w:0,d:0,l:0,pts:0};
+      if (m.result==='1-0')       {stats[m.whiteId].w++;stats[m.whiteId].pts++;stats[m.blackId].l++;}
+      else if (m.result==='0-1')  {stats[m.blackId].w++;stats[m.blackId].pts++;stats[m.whiteId].l++;}
+      else                        {stats[m.whiteId].d++;stats[m.whiteId].pts+=.5;stats[m.blackId].d++;stats[m.blackId].pts+=.5;}
+    });
+  });
+  return stats;
+}
+
+// ══════════════════════════════════════════
+// ADMIN AUTH
+// ══════════════════════════════════════════
+window.toggleAdmin = function() {
+  if (isAdmin) {
+    isAdmin = false;
+    updateAdminUI();
+    showToast('Sesión cerrada');
+  } else {
+    document.getElementById('login-input').value = '';
+    document.getElementById('login-error').textContent = '';
+    document.getElementById('login-overlay').classList.add('show');
+    setTimeout(()=>document.getElementById('login-input').focus(), 100);
+  }
+};
+
+window.tryLogin = function() {
+  const pw = document.getElementById('login-input').value;
+  if (pw === ADMIN_PASSWORD) {
+    isAdmin = true;
+    closeLogin();
+    updateAdminUI();
+    showToast('Bienvenido, administrador', false, 'ok');
+  } else {
+    document.getElementById('login-error').textContent = 'Contraseña incorrecta';
+    document.getElementById('login-input').select();
+  }
+};
+
+window.closeLogin = function() {
+  document.getElementById('login-overlay').classList.remove('show');
+};
+
+function updateAdminUI() {
+  const badge = document.getElementById('mode-badge');
+  const dot = document.getElementById('mode-dot');
+  const label = document.getElementById('mode-label');
+  if (isAdmin) {
+    badge.className = 'mode-badge mode-admin';
+    dot.className = 'dot dot-admin';
+    label.textContent = 'Modo admin';
+  } else {
+    badge.className = 'mode-badge mode-student';
+    dot.className = 'dot dot-student';
+    label.textContent = 'Modo alumno';
+  }
+  document.querySelectorAll('.admin-only').forEach(el => {
+    el.classList.toggle('visible', isAdmin);
+  });
+  // Re-render current section for admin/student visibility
+  renderCurrentSection();
+}
+
+// ══════════════════════════════════════════
+// SECTION NAVIGATION
+// ══════════════════════════════════════════
+let currentSection = 's-ranking';
+
+window.showSection = function(id) {
+  // Students can't access admin sections
+  const adminSections = ['s-libres','s-club'];
+  if (adminSections.includes(id) && !isAdmin) return;
+  currentSection = id;
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const allBtns = document.querySelectorAll('.nav-btn');
+  const map = {'s-ranking':0,'s-liga':1,'s-historial':2,'s-libres':3,'s-club':4,'s-info':5};
+  if (map[id]!==undefined) allBtns[map[id]]?.classList.add('active');
+  renderCurrentSection();
+};
+
+function renderCurrentSection() {
+  if (currentSection==='s-ranking') renderRanking();
+  else if (currentSection==='s-liga') renderLiga();
+  else if (currentSection==='s-historial') renderHistorial();
+  else if (currentSection==='s-libres') renderFreePage();
+  else if (currentSection==='s-club') renderClub();
+  else if (currentSection==='s-info') renderTiers();
+}
+
+// ══════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════
+window.openModal = function(id) {
+  if (!isAdmin && ['modal-tournaments','modal-new-tournament','modal-add-member','modal-add-to-t'].includes(id)) return;
+  if (id==='modal-new-tournament') renderNewTournamentForm();
+  if (id==='modal-tournaments') renderTournamentList();
+  if (id==='modal-add-to-t') renderAddToTForm();
+  document.getElementById(id).classList.add('open');
+};
+window.closeModal = function(id) { document.getElementById(id).classList.remove('open'); };
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target===o) o.classList.remove('open'); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m=>m.classList.remove('open'));
+    document.getElementById('login-overlay').classList.remove('show');
+  }
+});
+
+// ══════════════════════════════════════════
+// MEMBERS
+// ══════════════════════════════════════════
+window.addMember = function() {
+  const name = document.getElementById('nm-name').value.trim();
+  if (!name) { showToast('Escribe un nombre', true); return; }
+  const existing = Object.values(DB.members||{}).find(m=>m.name.toLowerCase()===name.toLowerCase());
+  if (existing) { showToast('Ya existe ese jugador', true); return; }
+  const id = uid();
+  const colorIdx = Object.keys(DB.members||{}).length % AVATAR_COLORS.length;
+  if (!DB.members) DB.members = {};
+  DB.members[id] = {id, name, elo:ELO_START, colorIdx};
+  saveDB();
+  document.getElementById('nm-name').value = '';
+  closeModal('modal-add-member');
+  showToast(`${name} añadido al club`, false, 'ok');
+};
+
+window.askRemoveMember = function(id) {
+  if (!isAdmin) return;
+  _delMId = id;
+  document.getElementById('del-m-name').textContent = mName(id);
+  openModal('modal-del-m');
+};
+
+window.confirmRemoveMember = function() {
+  if (!_delMId || !DB.members) return;
+  delete DB.members[_delMId];
+  _delMId = null;
+  recalcAllElo();
+  saveDB();
+  closeModal('modal-del-m');
+  showToast('Jugador eliminado');
+};
+
+function renderClub() {
+  const c = document.getElementById('club-content');
+  if (!c) return;
+  const members = Object.values(DB.members||{});
+  if (!members.length) {
+    c.innerHTML = `<div class="empty"><div class="eicon">♟</div><p>No hay jugadores en el club.<br>Añade el primero con el botón de arriba.</p></div>`;
+    return;
+  }
+  members.sort((a,b)=>b.elo-a.elo);
+  const t = getActiveTournament();
+  c.innerHTML = `<div class="members-grid">${members.map(m=>{
+    const tier = getTier(m.elo);
+    const inT = t && (t.players||[]).includes(m.id);
+    const bg = avatarBg(m);
+    return `<div class="member-card">
+      <div class="mem-top">
+        <div class="avatar" style="background:${bg}18;color:${bg};border:1px solid ${bg}45;">${initials(m.name)}</div>
+        <div style="flex:1;min-width:0;">
+          <div class="mem-name">${m.name}</div>
+          <div class="mem-elo">${m.elo} ELO</div>
+        </div>
+      </div>
+      ${badgeHtml(tier)}
+      ${inT?`<span class="badge" style="background:#14532d;color:#22c55e;border:1px solid #166534;">✓ En torneo</span>`:''}
+      ${isAdmin?`<div style="margin-top:4px;"><button class="btn btn-danger btn-sm" onclick="askRemoveMember('${m.id}')">✕ Eliminar</button></div>`:''}
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// ══════════════════════════════════════════
+// TOURNAMENTS
+// ══════════════════════════════════════════
+function renderNewTournamentForm() {
+  document.getElementById('nt-name').value = '';
+  const container = document.getElementById('nt-players');
+  const members = Object.values(DB.members||{});
+  if (!members.length) {
+    container.innerHTML = '<p style="color:var(--silver);font-size:.8rem;grid-column:1/-1;">Añade jugadores al club primero.</p>';
+    return;
+  }
+  container.innerHTML = members.map(m=>`
+    <label style="display:flex;align-items:center;gap:7px;padding:6px 8px;background:var(--s2);border-radius:4px;border:1px solid var(--border);cursor:pointer;font-size:.82rem;">
+      <input type="checkbox" name="tp" value="${m.id}" checked style="accent-color:var(--gold);">
+      ${m.name}
+    </label>
+  `).join('');
+}
+
+window.createTournament = function() {
+  const name = document.getElementById('nt-name').value.trim();
+  if (!name) { showToast('Escribe un nombre', true); return; }
+  const checked = [...document.querySelectorAll('#nt-players input:checked')].map(i=>i.value);
+  if (checked.length < 2) { showToast('Selecciona al menos 2 jugadores', true); return; }
+  const id = uid();
+  const t = {
+    id, name,
+    players: checked,
+    rounds: generateRoundRobin(checked),
+    freeGames: {},
+    createdAt: Date.now(),
+    createdAtStr: today(),
+    finished: false
+  };
+  if (!DB.tournaments) DB.tournaments = {};
+  DB.tournaments[id] = t;
+  DB.activeTournamentId = id;
+  saveDB();
+  closeModal('modal-new-tournament');
+  updateHeaderTournament();
+  showToast(`Torneo "${name}" creado`, false, 'ok');
+};
+
+window.setActiveTournament = function(id) {
+  DB.activeTournamentId = id;
+  saveDB();
+  updateHeaderTournament();
+  closeModal('modal-tournaments');
+  showToast('Torneo activo actualizado');
+};
+
+window.askDeleteTournament = function(id) {
+  _delTId = id;
+  document.getElementById('del-t-name').textContent = DB.tournaments?.[id]?.name || '';
+  closeModal('modal-tournaments');
+  openModal('modal-del-t');
+};
+
+window.confirmDeleteTournament = function() {
+  if (!_delTId || !DB.tournaments) return;
+  delete DB.tournaments[_delTId];
+  if (DB.activeTournamentId === _delTId) {
+    const remaining = Object.keys(DB.tournaments);
+    DB.activeTournamentId = remaining.length ? remaining[remaining.length-1] : null;
+  }
+  _delTId = null;
+  recalcAllElo();
+  saveDB();
+  closeModal('modal-del-t');
+  updateHeaderTournament();
+  showToast('Torneo eliminado');
+};
+
+window.toggleTournamentFinished = function(id) {
+  if (!DB.tournaments?.[id]) return;
+  DB.tournaments[id].finished = !DB.tournaments[id].finished;
+  saveDB();
+};
+
+function renderTournamentList() {
+  const c = document.getElementById('t-list-container');
+  const tournaments = Object.values(DB.tournaments||{}).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  if (!tournaments.length) {
+    c.innerHTML = `<div class="empty" style="padding:24px 0;"><div class="eicon">♟</div><p>No hay torneos todavía.</p></div>`;
+    return;
+  }
+  c.innerHTML = `<div class="t-list">${tournaments.map(t=>{
+    const active = t.id === DB.activeTournamentId;
+    return `<div class="t-item ${active?'current':''}">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <div class="status-dot ${t.finished?'dot-off':'dot-on'}"></div>
+        <div>
+          <div class="t-name-big">${t.name} ${active?'<span style="color:var(--gold);font-size:.68rem;"> ◀ activo</span>':''}</div>
+          <div class="t-meta">${(t.players||[]).length} jugadores · ${t.createdAtStr||''} · ${t.finished?'Finalizado':'En curso'}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        ${!active?`<button class="btn btn-ghost btn-sm" onclick="setActiveTournament('${t.id}')">Activar</button>`:''}
+        <button class="btn btn-ghost btn-sm" onclick="toggleTournamentFinished('${t.id}')">${t.finished?'Reabrir':'Finalizar'}</button>
+        <button class="btn btn-danger btn-sm" onclick="askDeleteTournament('${t.id}')">Borrar</button>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function updateHeaderTournament() {
+  const t = getActiveTournament();
+  document.getElementById('header-t-name').textContent = t ? t.name : '— Sin torneo —';
+}
+
+// ══════════════════════════════════════════
+// ADD PLAYER TO TOURNAMENT
+// ══════════════════════════════════════════
+function renderAddToTForm() {
+  const t = getActiveTournament();
+  const sel = document.getElementById('att-player');
+  const available = Object.values(DB.members||{}).filter(m=>!t||(!(t.players||[]).includes(m.id)));
+  if (!available.length) {
+    sel.innerHTML = '<option>Todos los miembros ya están en el torneo</option>';
+  } else {
+    sel.innerHTML = available.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  }
+}
+
+window.addPlayerToTournament = function() {
+  const t = getActiveTournament();
+  if (!t) { showToast('No hay torneo activo', true); return; }
+  const id = document.getElementById('att-player').value;
+  if (!id || (t.players||[]).includes(id)) { showToast('Jugador ya en el torneo', true); return; }
+  // Save existing results
+  const saved = {};
+  (t.rounds||[]).forEach(round=>{
+    (round||[]).forEach(m=>{
+      if (m.result) saved[`${m.whiteId}~${m.blackId}`] = m.result;
+    });
+  });
+  if (!t.players) t.players = [];
+  t.players.push(id);
+  t.rounds = generateRoundRobin(t.players);
+  // Restore results
+  t.rounds.forEach(round=>round.forEach(m=>{
+    const k1=`${m.whiteId}~${m.blackId}`, k2=`${m.blackId}~${m.whiteId}`;
+    if (saved[k1]) m.result=saved[k1];
+    else if (saved[k2]) m.result=saved[k2]==='1-0'?'0-1':saved[k2]==='0-1'?'1-0':'0.5-0.5';
+  }));
+  recalcAllElo();
+  saveDB();
+  closeModal('modal-add-to-t');
+  showToast(`${mName(id)} añadido al torneo`, false, 'ok');
+};
+
+// ══════════════════════════════════════════
+// RANKING
+// ══════════════════════════════════════════
+window.renderRanking = function() {
+  const filter = document.getElementById('rank-filter')?.value || 'club';
+  const t = getActiveTournament();
+  let players = Object.values(DB.members||{});
+  let stats = null;
+
+  if (filter==='tournament' && t) {
+    players = players.filter(m=>(t.players||[]).includes(m.id));
+    stats = tournamentStats(t);
+    document.getElementById('rank-sub').textContent = `Torneo: ${t.name}`;
+  } else {
+    document.getElementById('rank-sub').textContent = 'ELO global · Todos los jugadores del club';
+  }
+
+  if (!players.length) {
+    document.getElementById('ranking-wrap').innerHTML = `<div class="empty" style="padding:50px;"><div class="eicon">♟</div><p>No hay jugadores en el club todavía.</p></div>`;
+    return;
+  }
+  players.sort((a,b)=>b.elo-a.elo);
+
+  let html = `<table class="rank-table"><thead><tr>
+    <th>#</th><th>Jugador</th><th>Rango</th><th>ELO</th>
+    ${stats?'<th>Pts</th><th>V</th><th>T</th><th>D</th>':'<th>Partidas</th>'}
+  </tr></thead><tbody>`;
+
+  players.forEach((m,i)=>{
+    const tier = getTier(m.elo);
+    const pc = i===0?'rpos p1':i===1?'rpos p2':i===2?'rpos p3':'rpos';
+    const bg = avatarBg(m);
+    const av = `<div class="avatar" style="width:28px;height:28px;font-size:.68rem;background:${bg}18;color:${bg};border:1px solid ${bg}45;">${initials(m.name)}</div>`;
+    let sc = '';
+    if (stats && stats[m.id]) {
+      const s=stats[m.id];
+      sc=`<td class="pts-val">${s.pts}</td><td class="stat-num stat-w">${s.w}</td><td class="stat-num stat-d">${s.d}</td><td class="stat-num stat-l">${s.l}</td>`;
+    } else {
+      let tot=0;
+      Object.values(DB.tournaments||{}).forEach(tt=>{
+        (tt.rounds||[]).forEach(r=>(r||[]).forEach(mx=>{if(mx.result&&(mx.whiteId===m.id||mx.blackId===m.id))tot++;}));
+        Object.values(tt.freeGames||{}).forEach(g=>{if(g.whiteId===m.id||g.blackId===m.id)tot++;});
+      });
+      sc=`<td class="stat-num">${tot}</td>`;
+    }
+    html+=`<tr>
+      <td class="${pc}">${i+1}</td>
+      <td><div class="player-cell">${av}<span class="pname">${m.name}</span></div></td>
+      <td>${badgeHtml(tier)}</td>
+      <td class="elo-val">${m.elo}</td>
+      ${sc}
+    </tr>`;
+  });
+  html+='</tbody></table>';
+  document.getElementById('ranking-wrap').innerHTML = html;
+};
+
+// ══════════════════════════════════════════
+// LIGA
+// ══════════════════════════════════════════
+function renderLiga() {
+  const t = getActiveTournament();
+  document.getElementById('liga-title').textContent = t ? t.name : 'Liga';
+  document.getElementById('liga-sub').textContent = t ? `${(t.players||[]).length} jugadores · ${(t.rounds||[]).length} rondas` : 'No hay torneo activo';
+  const btns = document.getElementById('liga-btns');
+  const content = document.getElementById('liga-content');
+
+  if (isAdmin) {
+    btns.innerHTML = `
+      <button class="btn btn-ghost btn-sm" onclick="openModal('modal-add-to-t')">+ Jugador</button>
+      <button class="btn btn-ghost btn-sm" onclick="openModal('modal-tournaments')">Torneos</button>
+    `;
+  } else {
+    btns.innerHTML = '';
+  }
+
+  if (!t) {
+    content.innerHTML = `<div class="empty"><div class="eicon">♟</div><p>No hay torneo activo.<br>${isAdmin?'Crea uno con el botón <strong>+ Torneo</strong>.':'Pregunta al profesor.'}</p></div>`;
+    return;
+  }
+
+  const done = (t.rounds||[]).filter(r=>(r||[]).every(m=>m.result)).length;
+  const total = (t.rounds||[]).length;
+
+  content.innerHTML = `
+    <div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <span class="badge" style="background:#14532d;color:var(--green);border:1px solid #166534;">${done}/${total} rondas completas</span>
+      ${done===total&&total>0?`<span class="badge" style="background:var(--gold-bg);color:var(--gold);border:1px solid rgba(226,176,74,.3);">✓ Torneo completado</span>`:''}
+    </div>
+    <div class="rounds-grid" id="rounds-grid"></div>
+  `;
+
+  const grid = document.getElementById('rounds-grid');
+  (t.rounds||[]).forEach((round, ri)=>{
+    const complete = (round||[]).every(m=>m.result);
+    const card = document.createElement('div');
+    card.className = 'round-card';
+    let html = `<div class="round-head"><span class="rn">Ronda ${ri+1}</span><span class="rs">${complete?'✓ Completa':'Pendiente'}</span></div>`;
+    (round||[]).forEach((match, mi)=>{
+      if (match.blackId==='BYE') {
+        html+=`<div class="bye-row">◦ ${mName(match.whiteId)} — descansa</div>`;
+        return;
+      }
+      const r = match.result;
+      if (isAdmin) {
+        html+=`<div class="match-row">
+          <span class="match-name">${mName(match.whiteId)}</span>
+          <div class="result-btns">
+            <button class="rb ${r==='1-0'?'rw':''}" onclick="setResult(${ri},${mi},'1-0')" title="Ganan Blancas">B</button>
+            <button class="rb ${r==='0.5-0.5'?'rd':''}" onclick="setResult(${ri},${mi},'0.5-0.5')" title="Tablas">½</button>
+            <button class="rb ${r==='0-1'?'rl':''}" onclick="setResult(${ri},${mi},'0-1')" title="Ganan Negras">N</button>
+          </div>
+          <span class="match-name right">${mName(match.blackId)}</span>
+        </div>`;
+      } else {
+        let chip = `<span class="result-static rs-pending">—</span>`;
+        if (r==='1-0') chip=`<span class="result-static rs-w">B gana</span>`;
+        else if (r==='0-1') chip=`<span class="result-static rs-l">N gana</span>`;
+        else if (r==='0.5-0.5') chip=`<span class="result-static rs-d">½–½</span>`;
+        html+=`<div class="match-row">
+          <span class="match-name">${mName(match.whiteId)}</span>
+          ${chip}
+          <span class="match-name right">${mName(match.blackId)}</span>
+        </div>`;
+      }
+    });
+    card.innerHTML = html;
+    grid.appendChild(card);
+  });
+}
+
+window.setResult = function(ri, mi, result) {
+  if (!isAdmin) return;
+  const t = getActiveTournament();
+  if (!t) return;
+  const match = t.rounds[ri][mi];
+  match.result = match.result===result ? null : result;
+  recalcAllElo();
+  saveDB();
+  showToast('Resultado guardado', false, 'ok');
+};
+
+// ══════════════════════════════════════════
+// FREE GAMES
+// ══════════════════════════════════════════
+function renderFreeSelects() {
+  const members = Object.values(DB.members||{});
+  const opts = members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  const fw = document.getElementById('fw');
+  const fb = document.getElementById('fb');
+  if (fw) fw.innerHTML = opts;
+  if (fb) { fb.innerHTML = opts; if (members.length>1) fb.selectedIndex=1; }
+}
+
+window.addFreeGame = function() {
+  if (!isAdmin) return;
+  const wId = document.getElementById('fw').value;
+  const bId = document.getElementById('fb').value;
+  const result = document.getElementById('fr').value;
+  if (!wId||!bId) { showToast('Selecciona jugadores', true); return; }
+  if (wId===bId) { showToast('Elige dos jugadores distintos', true); return; }
+  const {dW, dB} = calcEloDeltas(wId, bId, result, K_FREE);
+  const g = {id:uid(), whiteId:wId, blackId:bId, result, K:K_FREE, dW, dB, date:today(), type:'libre'};
+  const t = getActiveTournament();
+  if (t) {
+    if (!t.freeGames) t.freeGames = {};
+    t.freeGames[g.id] = g;
+  } else {
+    if (!DB.freeGames) DB.freeGames = {};
+    DB.freeGames[g.id] = g;
+  }
+  recalcAllElo();
+  saveDB();
+  showToast('Partida libre registrada', false, 'ok');
+};
+
+function renderFreePage() {
+  renderFreeSelects();
+  const c = document.getElementById('free-log');
+  if (!c) return;
+  const t = getActiveTournament();
+  const games = Object.values(t?.freeGames||{});
+  if (!games.length) {
+    c.innerHTML = '<p style="color:var(--silver);font-size:.82rem;padding:16px 0;">No hay partidas libres aún.</p>';
+    return;
+  }
+  c.innerHTML = [...games].reverse().slice(0,10).map(g=>glogHtml(g,'libre')).join('');
+}
+
+function glogHtml(g, type) {
+  const wn=mName(g.whiteId), bn=mName(g.blackId);
+  let rt,rc;
+  if (g.result==='1-0')       {rt=`${wn} gana`;rc='var(--green)';}
+  else if (g.result==='0-1')  {rt=`${bn} gana`;rc='var(--green)';}
+  else                        {rt='Tablas';rc='var(--purple)';}
+  const tp=type==='liga'?'<span class="type-pill tp-liga">Liga</span>':'<span class="type-pill tp-libre">Libre</span>';
+  const dw=g.dW!==undefined?deltaHtml(g.dW):'';
+  const db_=g.dB!==undefined?deltaHtml(g.dB):'';
+  return `<div class="glog-item">
+    ${tp}
+    <span class="glog-players">${wn} <span style="color:var(--silver)">vs</span> ${bn}</span>
+    <span style="color:${rc};font-size:.75rem;font-weight:700;">${rt}</span>
+    <span style="font-size:.72rem;color:var(--silver);">${wn} ${dw} · ${bn} ${db_}</span>
+    <span style="font-size:.68rem;color:var(--silver);">${g.date||''}</span>
+  </div>`;
+}
+
+// ══════════════════════════════════════════
+// HISTORIAL
+// ══════════════════════════════════════════
+function renderHistorial() {
+  const c = document.getElementById('historial-content');
+  if (!c) return;
+  const allGames = [];
+  Object.values(DB.tournaments||{}).forEach(t=>{
+    (t.rounds||[]).forEach(round=>{
+      (round||[]).forEach(m=>{
+        if (m.result&&m.blackId!=='BYE')
+          allGames.push({...m, K:K_LIGA, type:'liga', tournament:t.name});
+      });
+    });
+    Object.values(t.freeGames||{}).forEach(g=>allGames.push({...g, tournament:t.name}));
+  });
+  Object.values(DB.freeGames||{}).forEach(g=>allGames.push({...g, tournament:'—'}));
+  if (!allGames.length) {
+    c.innerHTML='<div class="empty" style="padding:40px;"><div class="eicon">♟</div><p>No hay partidas registradas aún.</p></div>';
+    return;
+  }
+  c.innerHTML = [...allGames].reverse().map(g=>{
+    const wn=mName(g.whiteId),bn=mName(g.blackId);
+    let rt,rc;
+    if (g.result==='1-0')       {rt=`${wn} gana`;rc='var(--green)';}
+    else if (g.result==='0-1')  {rt=`${bn} gana`;rc='var(--green)';}
+    else                        {rt='Tablas';rc='var(--purple)';}
+    const tp=g.type==='liga'?'<span class="type-pill tp-liga">Liga</span>':'<span class="type-pill tp-libre">Libre</span>';
+    const dw=g.dW!==undefined?deltaHtml(g.dW):'';
+    const db_=g.dB!==undefined?deltaHtml(g.dB):'';
+    return `<div class="glog-item">
+      ${tp}
+      <span style="font-size:.68rem;color:var(--silver);background:var(--s3);padding:1px 6px;border-radius:3px;">${g.tournament}</span>
+      <span class="glog-players">${wn} <span style="color:var(--silver)">vs</span> ${bn}</span>
+      <span style="color:${rc};font-size:.75rem;font-weight:700;">${rt}</span>
+      <span style="font-size:.72rem;color:var(--silver);">${wn} ${dw} · ${bn} ${db_}</span>
+      <span style="font-size:.68rem;color:var(--silver);">${g.date||''}</span>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+// INFO / TIERS
+// ══════════════════════════════════════════
+window.renderTiers = function() {
+  document.getElementById('tiers-display').innerHTML = TIERS.map(t=>`
+    <div class="tier-item">
+      <div class="tn" style="color:${t.color}">${t.name}</div>
+      <div class="tr">${t.min}+ puntos ELO</div>
+    </div>
+  `).join('');
+};
+
+// ══════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════
+let _toastT;
+window.showToast = function(msg, err=false, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (err?' err':'') + (type==='ok'?' ok':'');
+  clearTimeout(_toastT);
+  _toastT = setTimeout(()=>el.classList.remove('show'), 2800);
+};
+
+// ══════════════════════════════════════════
+// RESPONSIVE
+// ══════════════════════════════════════════
+function checkLayout() {
+  const l = document.getElementById('libres-layout');
+  if (l) l.style.gridTemplateColumns = window.innerWidth<700?'1fr':'1fr 2fr';
+}
+window.addEventListener('resize', checkLayout);
+checkLayout();
+
+// ══════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════
+initFirebase();
+</script>
+</body>
+</html>
